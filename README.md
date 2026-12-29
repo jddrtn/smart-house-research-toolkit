@@ -176,6 +176,18 @@ WeatherLink files contain several metadata rows before their tabular data and us
 
 Cleaning and normalisation functionality will be developed separately so that each transformation remains easy to understand and test.
 
+### Check for gaps between observations
+
+```python
+import pandas as pd
+from smarthouse.analysis import detect_missing_periods
+
+readings = pd.DataFrame({"time": ["2025-01-01 10:00", "2025-01-01 10:15"]})
+gaps = detect_missing_periods(readings, "time", "5min")
+```
+
+Each row reports the observations on either side (`gap_start`, `gap_end`) and the elapsed time between them (`gap_duration`, 15 minutes here). Supply the expected interval for a single sensor series. The function sorts timestamps without modifying the input, rejects missing or invalid timestamps, and does not infer a frequency or fill any readings.
+
 ## Project structure
 
 The package is organised into several areas:
