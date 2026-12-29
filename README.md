@@ -174,7 +174,18 @@ print(data.head())
 
 WeatherLink files contain several metadata rows before their tabular data and use source-specific formatting. The loader handles the basic file structure and validates that the supplied file looks like a supported WeatherLink export.
 
-Cleaning and normalisation functionality will be developed separately so that each transformation remains easy to understand and test.
+To parse timestamps separately, specify the date order used in **your** export.
+For example, for day/month/two-digit year and a 24-hour clock:
+
+```python
+from smarthouse.data import parse_weatherlink_timestamps
+
+parsed = parse_weatherlink_timestamps(data, timestamp_format="%d/%m/%y %H:%M")
+```
+
+Use `%m/%d/%y %H:%M` instead for month-first dates. The helper returns a copy
+with only `Date & Time` converted. Missing times remain missing (`NaT`), invalid
+dates raise `ValueError`, and the example above adds no timezone.
 
 ## Project structure
 

@@ -1,8 +1,9 @@
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
-from smarthouse.data import load_weatherlink
+from smarthouse.data import load_weatherlink, parse_weatherlink_timestamps
 
 
 @pytest.fixture
@@ -57,3 +58,39 @@ def test_load_weatherlink_rejects_missing_file(tmp_path: Path):
 
     with pytest.raises(FileNotFoundError, match="WeatherLink file not found"):
         load_weatherlink(missing_file)
+
+
+@pytest.mark.parametrize(
+    ("timestamp_format", "expected"),
+    [
+        ("%d/%m/%y %H:%M", "2024-04-03 12:15"),
+        ("%m/%d/%y %H:%M", "2024-03-04 12:15"),
+    ],
+)
+def test_parse_weatherlink_timestamps(tmp_path, timestamp_format, expected):
+    path = tmp_path / "2025.csv"
+    path.write_text(
+        "metadata\n" * 5
+        + '"Date & Time","AQI"\n'
+        + '"03/04/24 12:15","1,16"\n'
+        + '"","2,80"\n',
+        encoding="cp1252",
+    )
+    raw = load_weatherlink(path)
+    original = raw.copy()
+
+    parsed = parse_weatherlink_timestamps(raw, timestamp_format=timestamp_format)
+
+    times = parsed["Date & Time"]
+    assert pd.api.types.is_datetime64_any_dtype(times)
+    assert times.iloc[0] == pd.Timestamp(expected)
+    assert times.dt.tz is None
+    assert pd.isna(times.iloc[1])
+    pd.testing.assert_series_equal(parsed["AQI"], raw["AQI"])
+    pd.testing.assert_frame_equal(raw, original)
+
+
+def test_parse_weatherlink_timestamps_rejects_invalid_date():
+    data = pd.DataFrame({"Date & Time": ["31/02/25 12:15"]})
+    with pytest.raises(ValueError):
+        parse_weatherlink_timestamps(data, timestamp_format="%d/%m/%y %H:%M")

@@ -37,3 +37,19 @@ def load_weatherlink(file_path: str | Path) -> pd.DataFrame:
         )
 
     return data
+
+
+def parse_weatherlink_timestamps(
+    data: pd.DataFrame, *, timestamp_format: str
+) -> pd.DataFrame:
+    """Return a copy with the WeatherLink Date & Time column parsed.
+
+    Supply the strftime format used by the export so day and month order
+    are explicit. Missing times become NaT; invalid dates raise ValueError.
+    No timezone or year is inferred from the file's location.
+    """
+    result = data.copy()
+    result["Date & Time"] = pd.to_datetime(
+        data["Date & Time"], format=timestamp_format, errors="raise"
+    )
+    return result
