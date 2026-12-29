@@ -25,6 +25,7 @@ At the moment, the project includes:
 * a Python package structure for data processing, analysis and visualisation
 * a catalogue describing the high-level data sources available across dataset releases
 * an initial loader for WeatherLink CSV exports
+* detection of elevated particulate matter readings with a user-defined threshold
 * automated tests using pytest
 * code quality checks using Ruff
 * GitHub Actions for automated testing and linting
@@ -159,6 +160,40 @@ python examples/dataset_catalogue.py
 It lists the available dataset release years and source groups, and checks whether
 WeatherLink is available in the latest catalogued release. These years describe
 dataset releases, not the dates of individual observations.
+
+### Finding elevated particulate matter readings
+
+Use `detect_pm_events` on a single prepared time series. Choose a threshold in
+the same units as the measurements. The value below is for a synthetic example
+and has no health or regulatory meaning.
+
+```python
+from datetime import timedelta
+
+import pandas as pd
+
+from smarthouse.air_quality import detect_pm_events
+
+samples = pd.DataFrame({
+    "Timestamp": pd.date_range("2025-01-01", periods=5, freq="5min"),
+    "PM2.5": [8, 27, 31, None, 29],
+})
+
+events = detect_pm_events(
+    samples, "Timestamp", "PM2.5", threshold=25, max_gap=timedelta(minutes=5)
+)
+```
+
+The first event spans 00:05 to 00:10 and peaks at 31. The missing reading
+ends that event. The reading at 00:20 forms a second event of zero duration.
+Readings equal to or below the threshold also end an event.
+
+Use unique datetime timestamps and a numeric measurement column. The function
+orders the observations without changing the input. Omit `max_gap` to group
+consecutive elevated rows regardless of elapsed time, or set it to split
+events across longer gaps in sampling.
+
+### Loading WeatherLink data
 
 The first implemented source loader handles WeatherLink exports:
 
