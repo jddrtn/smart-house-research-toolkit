@@ -176,6 +176,21 @@ WeatherLink files contain several metadata rows before their tabular data and us
 
 Cleaning and normalisation functionality will be developed separately so that each transformation remains easy to understand and test.
 
+### Resample measurements
+
+Choose an interval and aggregation explicitly, for example to average numeric
+measurements by hour:
+
+```python
+from smarthouse.analysis import resample_timeseries
+
+hourly = resample_timeseries(data, "Date & Time", "1h", "mean")
+```
+
+The result has a sorted datetime index. Use `mean`, `median`, `min`, `max` or
+`sum` on the numeric columns you select. Empty intervals remain missing, even
+for sums. The input is unchanged.
+
 ## Project structure
 
 The package is organised into several areas:
